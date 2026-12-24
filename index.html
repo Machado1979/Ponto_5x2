@@ -1,1 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ponto 5x2 - Controle de Horas</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      padding-bottom: 85px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0284c7, #1e3a8a);
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      position: sticky; top: 0; z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.5px; }
+    header p { margin: 4px 0 0; font-size: 0.8rem; color: #bae6fd; }
+
+    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+
+    .month-bar {
+      display: flex; gap: 10px; margin-bottom: 14px;
+      background: var(--card); padding: 10px; border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .month-bar select {
+      flex: 1; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); padding: 10px; border-radius: 8px;
+      font-size: 0.95rem; font-weight: 600;
+    }
+
+    .card {
+      background: var(--card); border-radius: 14px; padding: 16px;
+      margin-bottom: 14px; border: 1px solid var(--border);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .card h2 {
+      margin: 0 0 12px; font-size: 1.05rem; color: var(--primary);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
+    input[type="date"], input[type="time"], input[type="number"], input[type="text"], select {
+      width: 100%; padding: 11px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 0.95rem;
+    }
+    input:focus { outline: none; border-color: var(--primary); }
+
+    .checkbox-group {
+      display: flex; flex-direction: column; gap: 8px; margin-top: 10px;
+      background: rgba(15, 23, 42, 0.5); padding: 12px; border-radius: 10px;
+    }
+    .check-item {
+      display: flex; align-items: center; gap: 10px; font-size: 0.9rem; cursor: pointer;
+    }
+    .check-item input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    .btn {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 12px;
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #0f172a; }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-danger { background: var(--danger); color: white; padding: 6px 10px; font-size: 0.78rem; width: auto; margin: 0; }
+    .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+
+    .preview-box {
+      background: rgba(56, 189, 248, 0.1); border: 1px dashed var(--primary);
+      border-radius: 10px; padding: 10px; margin-top: 12px; font-size: 0.85rem;
+    }
+    .preview-box strong { color: var(--primary); }
+
+    .record-item {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+    .record-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 8px;
+    }
+    .badge {
+      padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;
+    }
+    .badge-week { background: #1d4ed8; color: #dbeafe; }
+    .badge-wknd { background: #b45309; color: #fef3c7; }
+    .record-details { font-size: 0.83rem; color: #cbd5e1; line-height: 1.5; }
+
+    .summary-row {
+      display: flex; justify-content: space-between; padding: 8px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6); font-size: 0.92rem;
+    }
+    .summary-row:last-child { border-bottom: none; }
+    .val-plus { color: var(--success); font-weight: 600; }
+    .val-minus { color: var(--danger); font-weight: 600; }
+    .net-total {
+      background: linear-gradient(135deg, #065f46, #047857);
+      padding: 16px; border-radius: 12px; margin-top: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .net-total span { font-size: 0.95rem; color: #d1fae5; }
+    .net-total strong { font-size: 1.4rem; color: #ffffff; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #1e293b; border-top: 1px solid var(--border);
+      display: flex; height: 68px; z-index: 20;
+    }
+    .nav-btn {
+      flex: 1; background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); background: rgba(56, 189, 248, 0.08); }
+    .nav-icon { font-size: 1.3rem; margin-bottom: 3px; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .info-tip { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⏱️ Ponto & Holerite 5x2</h1>
+  <p>Escala 42h Semanais • Divisor 210h • Regras 2026</p>
+</header>
+
+<div class="container">
+  <div class="month-bar">
+    <select id="filtroMes" onchange="renderAll()">
+      <option value="01">Janeiro</option>
+      <option value="02">Fevereiro</option>
+      <option value="03">Março</option>
+      <option value="04">Abril</option>
+      <option value="05">Maio</option>
+      <option value="06">Junho</option>
+      <option value="07">Julho</option>
+      <option value="08">Agosto</option>
+      <option value="09">Setembro</option>
+      <option value="10">Outubro</option>
+      <option value="11">Novembro</option>
+      <option value="12">Dezembro</option>
+    </select>
+    <select id="filtroAno" onchange="renderAll()">
+      <option value="2025">2025</option>
+      <option value="2026" selected>2026</option>
+      <option value="2027">2027</option>
+    </select>
+  </div>
+
+  <div id="tab-ponto" class="tab-content active">
+    <div class="card">
+      <h2>📝 Bater Ponto do Dia</h2>
+      
+      <div class="grid-2">
+        <div>
+          <label>Data do Trabalho</label>
+          <input type="date" id="dataPonto" onchange="atualizarPreview()" />
+        </div>
+        <div>
+          <label>Intervalo (Almoço/Janta)</label>
+          <select id="intervaloMin" onchange="atualizarPreview()">
+            <option value="60" selected>01:00 (60 min)</option>
+            <option value="45">00:45 (45 min)</option>
+            <option value="30">00:30 (30 min)</option>
+            <option value="0">Sem intervalo (0 min)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 10px;">
+        <div>
+          <label>Horário de Entrada</label>
+          <input type="time" id="horaEntrada" value="07:30" onchange="atualizarPreview()" />
+        </div>
+        <div>
+          <label>Horário de Saída</label>
+          <input type="time" id="horaSaida" value="16:54" onchange="atualizarPreview()" />
+        </div>
+      </div>
+
+      <div class="checkbox-group">
+        <label class="check-item">
+          <input type="checkbox" id="isFeriado" onchange="atualizarPreview()" />
+          <span>Marcar como <strong>Feriado / Folga Trabalhada</strong> (110% / 150%)</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="horaReduzida" checked onchange="atualizarPreview()" />
+          <span>Aplicar <strong>Hora Noturna Reduzida</strong> (52m30s entre 22h e 05h)</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="modoManual" onchange="toggleManual()" />
+          <span>Lançar horas extras manualmente por percentual</span>
+        </label>
+      </div>
+
+      <div id="camposManuais" style="display:none; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px;">
+        <div class="grid-2">
+          <div>
+            <label>HE 70% (Semana Diurno)</label>
+            <input type="number" step="0.01" id="man70" placeholder="Ex: 1.5" oninput="atualizarPreview()" />
+          </div>
+          <div>
+            <label>HE 70% + 40% Not. (Sem.)</label>
+            <input type="number" step="0.01" id="man70_40" placeholder="Ex: 2.0" oninput="atualizarPreview()" />
+          </div>
+          <div>
+            <label>HE 110% (Sáb/Dom/Fer Diu.)</label>
+            <input type="number" step="0.01" id="man110" placeholder="Ex: 8.0" oninput="atualizarPreview()" />
+          </div>
+          <div>
+            <label>HE 150% (Sáb/Dom/Fer Not.)</label>
+            <input type="number" step="0.01" id="man150" placeholder="Ex: 4.0" oninput="atualizarPreview()" />
+          </div>
+          <div style="grid-column: span 2;">
+            <label>Adicional Noturno 40% (Horas Normais 22h-05h)</label>
+            <input type="number" step="0.01" id="manNot40" placeholder="Ex: 3.0" oninput="atualizarPreview()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-box" id="previewPonto">
+        Preencha a data e horários para ver a prévia automática.
+      </div>
+
+      <button class="btn btn-primary" onclick="salvarPonto()">✅ Salvar Ponto do Dia</button>
 

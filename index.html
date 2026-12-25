@@ -144,27 +144,16 @@
 <div class="container">
   <div class="month-bar">
     <select id="filtroMes">
-      <option value="01">Janeiro</option>
-      <option value="02">Fevereiro</option>
-      <option value="03">Março</option>
-      <option value="04">Abril</option>
-      <option value="05">Maio</option>
-      <option value="06">Junho</option>
-      <option value="07">Julho</option>
-      <option value="08">Agosto</option>
-      <option value="09">Setembro</option>
-      <option value="10">Outubro</option>
-      <option value="11">Novembro</option>
-      <option value="12">Dezembro</option>
+      <option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option>
+      <option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option>
+      <option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option>
+      <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
     </select>
     <select id="filtroAno">
-      <option value="2025">2025</option>
-      <option value="2026" selected>2026</option>
-      <option value="2027">2027</option>
+      <option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option>
     </select>
   </div>
 
-  <!-- ABA 1 -->
   <div id="aba-lancar" class="tab-content active">
     <div class="card">
       <h2>📅 Lançamento do Dia</h2>
@@ -188,21 +177,13 @@
 
       <div id="bloco-relogio" style="margin-top: 12px;">
         <div class="grid-3">
-          <div>
-            <label>Entrada</label>
-            <input type="time" id="horaEntrada" value="07:30">
-          </div>
-          <div>
-            <label>Saída</label>
-            <input type="time" id="horaSaida" value="16:54">
-          </div>
+          <div><label>Entrada</label><input type="time" id="horaEntrada" value="07:30"></div>
+          <div><label>Saída</label><input type="time" id="horaSaida" value="16:54"></div>
           <div>
             <label>Intervalo</label>
             <select id="intervaloMin">
-              <option value="60" selected>1h00</option>
-              <option value="45">0h45</option>
-              <option value="30">0h30</option>
-              <option value="0">Sem int.</option>
+              <option value="60" selected>1h00</option><option value="45">0h45</option>
+              <option value="30">0h30</option><option value="0">Sem int.</option>
             </select>
           </div>
         </div>
@@ -223,3 +204,76 @@
         <div class="he-grid">
           <div class="he-card" id="card-70">
             <label class="he-check"><input type="checkbox" id="chk70"> HE 70%</label>
+            <span class="he-sub">Seg a Sex Diurno</span>
+            <input type="number" step="0.01" id="val70" placeholder="0.00" disabled>
+          </div>
+          <div class="he-card" id="card-70-40">
+            <label class="he-check"><input type="checkbox" id="chk70_40"> HE 70% + 40%</label>
+            <span class="he-sub">Seg a Sex Noturno</span>
+            <input type="number" step="0.01" id="val70_40" placeholder="0.00" disabled>
+          </div>
+          <div class="he-card" id="card-110">
+            <label class="he-check"><input type="checkbox" id="chk110"> HE 110%</label>
+            <span class="he-sub">Sáb/Dom/Fer Diurno</span>
+            <input type="number" step="0.01" id="val110" placeholder="0.00" disabled>
+          </div>
+          <div class="he-card" id="card-150">
+            <label class="he-check"><input type="checkbox" id="chk150"> HE 150%</label>
+            <span class="he-sub">110% + 40% Noturno</span>
+            <input type="number" step="0.01" id="val150" placeholder="0.00" disabled>
+          </div>
+          <div class="he-card" id="card-not40" style="grid-column: span 2;">
+            <label class="he-check"><input type="checkbox" id="chkNot40"> Adicional Noturno 40% (Horas Normais 22h-05h)</label>
+            <input type="number" step="0.01" id="valNot40" placeholder="0.00" disabled>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-box" id="previaDia">Preencha os dados para ver a prévia.</div>
+      <button type="button" class="btn btn-primary" id="btnSalvarPonto">✅ Salvar Ponto do Dia</button>
+    </div>
+  </div>
+
+  <!-- ABA 2 -->
+  <div id="aba-resumo" class="tab-content">
+    <div class="card">
+      <h2>💰 Cálculo Total & Holerite do Mês</h2>
+      <div id="holeriteDetalhes"></div>
+      <button type="button" class="btn btn-success" id="btnCopiarWhats">📲 Copiar Resumo para WhatsApp</button>
+      <button type="button" class="btn btn-outline" id="btnExportarCSV">📊 Baixar Planilha (CSV)</button>
+    </div>
+    <div class="card">
+      <h2>📋 Dias Lançados no Mês (<span id="qtdRegistros">0</span>)</h2>
+      <div id="listaRegistros"></div>
+    </div>
+  </div>
+
+  <!-- ABA 3 -->
+  <div id="aba-config" class="tab-content">
+    <div class="card">
+      <h2>⚙️ Cadastro Salarial e Descontos</h2>
+      <div style="margin-bottom: 12px;">
+        <label>Salário Base Mensal (R$)</label>
+        <input type="number" id="salarioBase" step="0.01" placeholder="Ex: 3200.00">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label>Número de Dependentes (para desconto no IRRF)</label>
+        <input type="number" id="dependentes" min="0" value="0">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label>Desconto Vale Transporte / Refeição (R$)</label>
+        <input type="number" id="descVtVr" step="0.01" value="0">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label>Outros Descontos (Convênio Médico, Farmácia, etc. - R$)</label>
+        <input type="number" id="descOutros" step="0.01" value="0">
+      </div>
+      <button type="button" class="btn btn-primary" id="btnSalvarConfig">💾 Salvar e Ver Cálculo no Holerite</button>
+      <p class="info-tip">
+        * Escala 5x2 de 42h semanais (8h24m/dia, divisor 210h).<br>
+        * Sábado e Domingo inclusos no salário base + reflexo automático sobre extras e adicional noturno.<br>
+        * INSS e IRRF calculados pelas tabelas oficiais de 2026.
+      </p>
+    </div>
+  </div>
+</div>

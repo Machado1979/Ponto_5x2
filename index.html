@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ponto 5x2 - Controle de Horas</title>
+  <title>Controle de Ponto 5x2</title>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
+      --input-bg: #0b1120;
       --primary: #38bdf8;
       --success: #22c55e;
       --danger: #ef4444;
@@ -16,27 +17,41 @@
       --border: #334155;
     }
 
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { margin: 0; padding: 0; background: var(--bg); color: var(--text); padding-bottom: 30px; }
 
     header {
-      background: linear-gradient(135deg, #0284c7, #1e3a8a);
-      padding: 18px 16px; text-align: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-      position: sticky; top: 0; z-index: 10;
+      background: linear-gradient(135deg, #0369a1, #1e3a8a);
+      padding: 16px; text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
     }
     header h1 { margin: 0; font-size: 1.25rem; }
     header p { margin: 4px 0 0; font-size: 0.8rem; color: #bae6fd; }
 
-    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .top-tabs {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      max-width: 650px; margin: 12px auto 0; padding: 0 12px; gap: 6px;
+    }
+    .tab-btn {
+      padding: 12px 6px; border: 2px solid var(--border);
+      background: var(--card); color: var(--muted); border-radius: 12px;
+      font-size: 0.82rem; font-weight: 700; cursor: pointer; text-align: center;
+      line-height: 1.3;
+    }
+    .tab-btn.active {
+      background: var(--primary); color: #0f172a; border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .container { max-width: 650px; margin: 0 auto; padding: 12px; }
 
     .month-bar {
-      display: flex; gap: 10px; margin-bottom: 14px;
+      display: flex; gap: 10px; margin-bottom: 12px;
       background: var(--card); padding: 10px; border-radius: 12px;
       border: 1px solid var(--border);
     }
     .month-bar select {
-      flex: 1; background: var(--bg); color: var(--text);
+      flex: 1; background: var(--input-bg); color: var(--text);
       border: 1px solid var(--border); padding: 10px; border-radius: 8px;
       font-size: 0.95rem; font-weight: 600;
     }
@@ -44,47 +59,67 @@
     .card {
       background: var(--card); border-radius: 14px; padding: 16px;
       margin-bottom: 14px; border: 1px solid var(--border);
-      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
     }
     .card h2 {
-      margin: 0 0 12px; font-size: 1.05rem; color: var(--primary);
-      display: flex; align-items: center; justify-content: space-between;
+      margin: 0 0 14px; font-size: 1.05rem; color: var(--primary);
+      border-bottom: 1px solid var(--border); padding-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
     }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 
-    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
     input[type="date"], input[type="time"], input[type="number"], select {
       width: 100%; padding: 11px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--bg);
+      border: 1px solid var(--border); background: var(--input-bg);
       color: var(--text); font-size: 0.95rem;
     }
-    input:focus { outline: none; border-color: var(--primary); }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
 
-    .checkbox-group {
-      display: flex; flex-direction: column; gap: 8px; margin-top: 10px;
-      background: rgba(15, 23, 42, 0.5); padding: 12px; border-radius: 10px;
+    .he-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .he-card {
+      background: var(--input-bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px;
     }
-    .check-item { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; cursor: pointer; }
-    .check-item input { width: 18px; height: 18px; accent-color: var(--primary); }
+    .he-card.active-card { border-color: var(--primary); background: rgba(56, 189, 248, 0.08); }
+    .he-check {
+      display: flex; align-items: center; gap: 8px; font-size: 0.85rem;
+      font-weight: 700; color: var(--text); cursor: pointer; margin-bottom: 6px;
+    }
+    .he-check input { width: 18px; height: 18px; accent-color: var(--primary); }
+    .he-sub { font-size: 0.72rem; color: var(--muted); display: block; margin-bottom: 6px; }
+
+    .mode-switch {
+      display: flex; gap: 8px; margin-bottom: 12px; background: var(--input-bg);
+      padding: 6px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .mode-btn {
+      flex: 1; padding: 8px; border: none; border-radius: 8px;
+      background: transparent; color: var(--muted); font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .mode-btn.active { background: #334155; color: var(--text); }
 
     .btn {
       width: 100%; padding: 14px; border: none; border-radius: 12px;
-      font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 12px;
+      font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 14px;
     }
     .btn-primary { background: var(--primary); color: #0f172a; }
     .btn-success { background: var(--success); color: #052e16; }
-    .btn-danger { background: var(--danger); color: white; padding: 6px 10px; font-size: 0.78rem; width: auto; margin: 0; }
     .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+    .btn-danger {
+      background: var(--danger); color: white; padding: 6px 10px;
+      font-size: 0.78rem; width: auto; margin: 0; border-radius: 8px;
+    }
 
     .preview-box {
-      background: rgba(56, 189, 248, 0.1); border: 1px dashed var(--primary);
-      border-radius: 10px; padding: 10px; margin-top: 12px; font-size: 0.85rem;
+      background: rgba(56, 189, 248, 0.12); border: 1px dashed var(--primary);
+      border-radius: 10px; padding: 12px; margin-top: 12px; font-size: 0.85rem; line-height: 1.5;
     }
-    .preview-box strong { color: var(--primary); }
 
     .record-item {
-      background: var(--bg); border: 1px solid var(--border);
+      background: var(--input-bg); border: 1px solid var(--border);
       border-radius: 12px; padding: 12px; margin-bottom: 10px;
     }
     .record-header {
@@ -94,51 +129,50 @@
     .badge { padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; }
     .badge-week { background: #1d4ed8; color: #dbeafe; }
     .badge-wknd { background: #b45309; color: #fef3c7; }
-    .record-details { font-size: 0.83rem; color: #cbd5e1; line-height: 1.5; }
+    .record-details { font-size: 0.84rem; color: #cbd5e1; line-height: 1.55; }
 
     .summary-row {
-      display: flex; justify-content: space-between; padding: 8px 0;
+      display: flex; justify-content: space-between; padding: 9px 0;
       border-bottom: 1px solid rgba(51, 65, 85, 0.6); font-size: 0.92rem;
     }
     .summary-row:last-child { border-bottom: none; }
-    .val-plus { color: var(--success); font-weight: 600; }
-    .val-minus { color: var(--danger); font-weight: 600; }
+    .val-plus { color: var(--success); font-weight: 700; }
+    .val-minus { color: var(--danger); font-weight: 700; }
     .net-total {
       background: linear-gradient(135deg, #065f46, #047857);
-      padding: 16px; border-radius: 12px; margin-top: 12px;
+      padding: 16px; border-radius: 12px; margin-top: 14px;
       display: flex; justify-content: space-between; align-items: center;
     }
-    .net-total span { font-size: 0.95rem; color: #d1fae5; }
-    .net-total strong { font-size: 1.4rem; color: #ffffff; }
-
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: #1e293b; border-top: 1px solid var(--border);
-      display: flex; height: 68px; z-index: 20;
-    }
-    .nav-btn {
-      flex: 1; background: none; border: none; color: var(--muted);
-      display: flex; flex-direction: column; align-items: center;
-      justify-content: center; font-size: 0.78rem; font-weight: 600; cursor: pointer;
-    }
-    .nav-btn.active { color: var(--primary); background: rgba(56, 189, 248, 0.08); }
-    .nav-icon { font-size: 1.3rem; margin-bottom: 3px; }
+    .net-total span { font-size: 0.95rem; color: #d1fae5; font-weight: 600; }
+    .net-total strong { font-size: 1.45rem; color: #ffffff; }
 
     .tab-content { display: none; }
     .tab-content.active { display: block; }
-    .info-tip { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
+    .info-tip { font-size: 0.78rem; color: var(--muted); margin-top: 8px; line-height: 1.4; }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>⏱️ Ponto & Holerite 5x2</h1>
-  <p>Escala 42h Semanais • Divisor 210h • Regras 2026</p>
+  <h1>⏱️ Controle de Ponto & Holerite 5x2</h1>
+  <p>Escala 42h Semanais • Divisor 210h • DSR Sáb/Dom • Tabelas 2026</p>
 </header>
+
+<div class="top-tabs">
+  <button class="tab-btn active" id="btn-tab-lancar" onclick="abrirAba('lancar')">
+    📝 1. Lançar<br/>Ponto
+  </button>
+  <button class="tab-btn" id="btn-tab-resumo" onclick="abrirAba('resumo')">
+    📊 2. Dias &<br/>Holerite
+  </button>
+  <button class="tab-btn" id="btn-tab-config" onclick="abrirAba('config')">
+    ⚙️ 3. Salário &<br/>Descontos
+  </button>
+</div>
 
 <div class="container">
   <div class="month-bar">
-    <select id="filtroMes" onchange="renderAll()">
+    <select id="filtroMes" onchange="atualizarTudo()">
       <option value="01">Janeiro</option>
       <option value="02">Fevereiro</option>
       <option value="03">Março</option>
@@ -152,95 +186,64 @@
       <option value="11">Novembro</option>
       <option value="12">Dezembro</option>
     </select>
-    <select id="filtroAno" onchange="renderAll()">
+    <select id="filtroAno" onchange="atualizarTudo()">
       <option value="2025">2025</option>
       <option value="2026" selected>2026</option>
       <option value="2027">2027</option>
     </select>
   </div>
 
-  <div id="tab-ponto" class="tab-content active">
+  <!-- ABA 1: LANÇAR PONTO -->
+  <div id="aba-lancar" class="tab-content active">
     <div class="card">
-      <h2>📝 Bater Ponto do Dia</h2>
+      <h2>📅 Lançamento do Dia</h2>
+
+      <div class="mode-switch">
+        <button class="mode-btn active" id="modo-relogio" onclick="setModo('relogio')">Por Horário (Relógio)</button>
+        <button class="mode-btn" id="modo-direto" onclick="setModo('direto')">Digitar Horas Direto</button>
+      </div>
+
       <div class="grid-2">
         <div>
-          <label>Data do Trabalho</label>
-          <input type="date" id="dataPonto" onchange="atualizarPreview()" />
+          <label>Dia / Mês / Ano</label>
+          <input type="date" id="dataPonto" onchange="aoMudarData()" />
         </div>
         <div>
-          <label>Intervalo (Almoço/Janta)</label>
-          <select id="intervaloMin" onchange="atualizarPreview()">
-            <option value="60" selected>01:00 (60 min)</option>
-            <option value="45">00:45 (45 min)</option>
-            <option value="30">00:30 (30 min)</option>
-            <option value="0">Sem intervalo (0 min)</option>
+          <label>Tipo do Dia (Escala 5x2)</label>
+          <select id="tipoDia" onchange="atualizarPrevia()">
+            <option value="util">Dia Útil (Seg a Sex)</option>
+            <option value="fds">Sábado / Domingo / Feriado</option>
           </select>
         </div>
       </div>
 
-      <div class="grid-2" style="margin-top: 10px;">
-        <div>
-          <label>Horário de Entrada</label>
-          <input type="time" id="horaEntrada" value="07:30" onchange="atualizarPreview()" />
+      <div id="bloco-relogio" style="margin-top: 12px;">
+        <div class="grid-3">
+          <div>
+            <label>Entrada</label>
+            <input type="time" id="horaEntrada" value="07:30" onchange="atualizarPrevia()" />
+          </div>
+          <div>
+            <label>Saída</label>
+            <input type="time" id="horaSaida" value="16:54" onchange="atualizarPrevia()" />
+          </div>
+          <div>
+            <label>Intervalo</label>
+            <select id="intervaloMin" onchange="atualizarPrevia()">
+              <option value="60" selected>1h00</option>
+              <option value="45">0h45</option>
+              <option value="30">0h30</option>
+              <option value="0">Sem int.</option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label>Horário de Saída</label>
-          <input type="time" id="horaSaida" value="16:54" onchange="atualizarPreview()" />
-        </div>
-      </div>
-
-      <div class="checkbox-group">
-        <label class="check-item">
-          <input type="checkbox" id="isFeriado" onchange="atualizarPreview()" />
-          <span>Marcar como <strong>Feriado / Folga Trabalhada</strong> (110% / 150%)</span>
-        </label>
-        <label class="check-item">
-          <input type="checkbox" id="horaReduzida" checked onchange="atualizarPreview()" />
-          <span>Aplicar <strong>Hora Noturna Reduzida</strong> (52m30s entre 22h e 05h)</span>
-        </label>
-        <label class="check-item">
-          <input type="checkbox" id="modoManual" onchange="toggleManual()" />
-          <span>Lançar horas extras manualmente por percentual</span>
-        </label>
-      </div>
-
-      <div id="camposManuais" style="display:none; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px;">
-        <div class="grid-2">
-          <div>
-            <label>HE 70% (Semana Diurno)</label>
-            <input type="number" step="0.01" id="man70" placeholder="Ex: 1.5" oninput="atualizarPreview()" />
-          </div>
-          <div>
-            <label>HE 70% + 40% Not. (Sem.)</label>
-            <input type="number" step="0.01" id="man70_40" placeholder="Ex: 2.0" oninput="atualizarPreview()" />
-          </div>
-          <div>
-            <label>HE 110% (Sáb/Dom/Fer Diu.)</label>
-            <input type="number" step="0.01" id="man110" placeholder="Ex: 8.0" oninput="atualizarPreview()" />
-          </div>
-          <div>
-            <label>HE 150% (Sáb/Dom/Fer Not.)</label>
-            <input type="number" step="0.01" id="man150" placeholder="Ex: 4.0" oninput="atualizarPreview()" />
-          </div>
-          <div style="grid-column: span 2;">
-            <label>Adicional Noturno 40% (Horas Normais 22h-05h)</label>
-            <input type="number" step="0.01" id="manNot40" placeholder="Ex: 3.0" oninput="atualizarPreview()" />
-          </div>
+        <div style="margin-top: 10px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+            <input type="checkbox" id="horaReduzida" checked onchange="atualizarPrevia()" style="width:18px; height:18px;" />
+            Aplicar hora noturna reduzida (52m30s entre 22h e 05h)
+          </label>
         </div>
       </div>
 
-      <div class="preview-box" id="previewPonto">Preencha a data e horários para ver a prévia.</div>
-      <button class="btn btn-primary" onclick="salvarPonto()">✅ Salvar Ponto do Dia</button>
-    </div>
-
-    <div class="card">
-      <h2>📅 Registros do Mês (<span id="qtdRegistros">0</span>)</h2>
-      <div id="listaRegistros"></div>
-    </div>
-  </div>
-
-  <div id="tab-resumo" class="tab-content">
-    <div class="card">
-      <h2>⚙️ Configuração Salarial e Descontos</h2>
-      <div class="grid-2">
+      <div id="bloco-direto" style="display:none; margin-top: 12px;">
         <div>

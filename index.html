@@ -159,13 +159,13 @@
 </header>
 
 <div class="top-tabs">
-  <button class="tab-btn active" id="btn-tab-lancar" onclick="abrirAba('lancar')">
+  <button type="button" class="tab-btn active" id="btn-tab-lancar" onclick="abrirAba('lancar')">
     📝 1. Lançar<br/>Ponto
   </button>
-  <button class="tab-btn" id="btn-tab-resumo" onclick="abrirAba('resumo')">
+  <button type="button" class="tab-btn" id="btn-tab-resumo" onclick="abrirAba('resumo')">
     📊 2. Dias &<br/>Holerite
   </button>
-  <button class="tab-btn" id="btn-tab-config" onclick="abrirAba('config')">
+  <button type="button" class="tab-btn" id="btn-tab-config" onclick="abrirAba('config')">
     ⚙️ 3. Salário &<br/>Descontos
   </button>
 </div>
@@ -199,8 +199,8 @@
       <h2>📅 Lançamento do Dia</h2>
 
       <div class="mode-switch">
-        <button class="mode-btn active" id="modo-relogio" onclick="setModo('relogio')">Por Horário (Relógio)</button>
-        <button class="mode-btn" id="modo-direto" onclick="setModo('direto')">Digitar Horas Direto</button>
+        <button type="button" class="mode-btn active" id="modo-relogio" onclick="setModo('relogio')">Por Horário (Relógio)</button>
+        <button type="button" class="mode-btn" id="modo-direto" onclick="setModo('direto')">Digitar Horas Direto</button>
       </div>
 
       <div class="grid-2">
@@ -245,5 +245,3 @@
         </div>
       </div>
 
-      <div id="bloco-direto" style="display:none; margin-top: 12px;">
-        <div>

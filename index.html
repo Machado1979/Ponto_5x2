@@ -269,6 +269,12 @@
         <input type="number" id="descOutros" step="0.01" value="0">
       </div>
       <button type="button" class="btn btn-primary" id="btnSalvarConfig">💾 Salvar e Ver Cálculo no Holerite</button>
+            <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);">
+        <label>🛡️ Cópia de Segurança (Backup dos seus dados)</label>
+        <button type="button" class="btn btn-outline" id="btnFazerBackup" style="margin-top: 8px;">📥 Fazer Backup (Salvar Arquivo)</button>
+        <button type="button" class="btn btn-outline" id="btnRestaurarBackup" style="margin-top: 8px;">📤 Restaurar Backup (Carregar Arquivo)</button>
+        <input type="file" id="inputArquivoBackup" accept=".json" style="display:none;">
+      </div>
       <p class="info-tip">
         * Escala 5x2 de 42h semanais (8h24m/dia, divisor 210h).<br>
         * Sábado e Domingo inclusos no salário base + reflexo automático sobre extras e adicional noturno.<br>
@@ -719,6 +725,48 @@
   el('descVtVr').oninput = salvarConfig;
   el('descOutros').oninput = salvarConfig;
   el('btnSalvarConfig').onclick = function() { salvarConfig(); abrirAba('resumo'); };
+  el('btnFazerBackup').onclick = function() {
+    var dados = {
+      versao: 'ponto5x2_backup_v1',
+      dataBackup: new Date().toISOString(),
+      config: JSON.parse(localStorage.getItem(KEY_CFG) || '{}'),
+      registros: JSON.parse(localStorage.getItem(KEY_REGS) || '[]')
+    };
+    var blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'backup_ponto_5x2_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+  };
+
+  el('btnRestaurarBackup').onclick = function() {
+    el('inputArquivoBackup').click();
+  };
+
+  el('inputArquivoBackup').onchange = function(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        var dados = JSON.parse(evt.target.result);
+        if (!dados.registros || !Array.isArray(dados.registros)) {
+          alert('Arquivo de backup inválido.');
+          return;
+        }
+        if (!confirm('Isso vai substituir os dados atuais pelos do backup (' + dados.registros.length + ' dias). Continuar?')) return;
+        localStorage.setItem(KEY_CFG, JSON.stringify(dados.config || {}));
+        localStorage.setItem(KEY_REGS, JSON.stringify(dados.registros));
+        carregarConfig();
+        atualizarTudo();
+        alert('Backup restaurado com sucesso!');
+      } catch (err) {
+        alert('Erro ao ler o arquivo de backup.');
+      }
+      el('inputArquivoBackup').value = '';
+    };
+    reader.readAsText(file);
+  };
 
   var hoje = new Date();
   var yyyy = hoje.getFullYear();

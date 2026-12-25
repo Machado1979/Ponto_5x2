@@ -277,3 +277,463 @@
     </div>
   </div>
 </div>
+  <script>
+(function() {
+  var KEY_REGS = 'ponto5x2_regs_v8';
+  var KEY_CFG = 'ponto5x2_cfg_v8';
+  var modoAtual = 'relogio';
+
+  function el(id) { return document.getElementById(id); }
+
+  function abrirAba(nome) {
+    var abas = ['lancar', 'resumo', 'config'];
+    for (var i = 0; i < abas.length; i++) {
+      var painel = el('aba-' + abas[i]);
+      var botao = el('btn-tab-' + abas[i]);
+      if (painel) painel.classList.remove('active');
+      if (botao) botao.classList.remove('active');
+    }
+    if (el('aba-' + nome)) el('aba-' + nome).classList.add('active');
+    if (el('btn-tab-' + nome)) el('btn-tab-' + nome).classList.add('active');
+    atualizarTudo();
+  }
+
+  function setModo(modo) {
+    modoAtual = modo;
+    el('modo-relogio').classList.toggle('active', modo === 'relogio');
+    el('modo-direto').classList.toggle('active', modo === 'direto');
+    el('bloco-relogio').style.display = (modo === 'relogio') ? 'block' : 'none';
+    el('bloco-direto').style.display = (modo === 'direto') ? 'block' : 'none';
+    atualizarPrevia();
+  }
+
+  function toggleCard(chkId, valId, cardId) {
+    var checked = el(chkId).checked;
+    el(valId).disabled = !checked;
+    if (!checked) el(valId).value = '';
+    el(cardId).classList.toggle('active-card', checked);
+    atualizarPrevia();
+  }
+
+  function aoMudarData() {
+    var dataStr = el('dataPonto').value;
+    if (!dataStr) return;
+    var p = dataStr.split('-');
+    var dow = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay();
+    var isFds = (dow === 0 || dow === 6);
+    el('tipoDia').value = isFds ? 'fds' : 'util';
+    el('dirNormais').value = isFds ? '0.00' : '8.40';
+    atualizarPrevia();
+  }
+
+  function salvarConfig() {
+    var cfg = {
+      salarioBase: parseFloat(el('salarioBase').value) || 0,
+      dependentes: parseInt(el('dependentes').value, 10) || 0,
+      descVtVr: parseFloat(el('descVtVr').value) || 0,
+      descOutros: parseFloat(el('descOutros').value) || 0
+    };
+    localStorage.setItem(KEY_CFG, JSON.stringify(cfg));
+    renderResumo();
+  }
+
+  function carregarConfig() {
+    var raw = localStorage.getItem(KEY_CFG);
+    if (!raw) return;
+    var cfg = JSON.parse(raw);
+    el('salarioBase').value = cfg.salarioBase || '';
+    el('dependentes').value = cfg.dependentes || 0;
+    el('descVtVr').value = cfg.descVtVr || 0;
+    el('descOutros').value = cfg.descOutros || 0;
+  }
+
+  function getRegs() { return JSON.parse(localStorage.getItem(KEY_REGS) || '[]'); }
+  function setRegs(lista) { localStorage.setItem(KEY_REGS, JSON.stringify(lista)); }
+
+  function timeToMin(t) {
+    var p = t.split(':');
+    return Number(p[0]) * 60 + Number(p[1]);
+  }
+
+  function isMinutoNoturno(m) {
+    var mod = m % 1440;
+    return (mod >= 1320 || mod < 300);
+  }
+
+  function calcularDia() {
+    var dataStr = el('dataPonto').value;
+    if (!dataStr) return null;
+    var isFds = (el('tipoDia').value === 'fds');
+
+    if (modoAtual === 'direto') {
+      return {
+        dataStr: dataStr, entStr: 'Manual', saiStr: 'Manual', intervalo: 0, isFds: isFds,
+        hNormais: parseFloat(el('dirNormais').value) || 0,
+        noturno40: el('chkNot40').checked ? (parseFloat(el('valNot40').value) || 0) : 0,
+        he70: el('chk70').checked ? (parseFloat(el('val70').value) || 0) : 0,
+        he70_40: el('chk70_40').checked ? (parseFloat(el('val70_40').value) || 0) : 0,
+        he110: el('chk110').checked ? (parseFloat(el('val110').value) || 0) : 0,
+        he150: el('chk150').checked ? (parseFloat(el('val150').value) || 0) : 0
+      };
+    }
+
+    var entStr = el('horaEntrada').value;
+    var saiStr = el('horaSaida').value;
+    var intervalo = parseInt(el('intervaloMin').value, 10) || 0;
+    var reduzida = el('horaReduzida').checked;
+    if (!entStr || !saiStr) return null;
+
+    var start = timeToMin(entStr);
+    var end = timeToMin(saiStr);
+    if (end <= start) end += 1440;
+
+    var totalBrutoMin = end - start;
+    var JORNADA_PADRAO_MIN = 504;
+    var meioTurno = start + Math.floor(totalBrutoMin / 2);
+    var iniIntervalo = meioTurno - Math.floor(intervalo / 2);
+    var fimIntervalo = iniIntervalo + intervalo;
+
+    var minAcumulados = 0;
+    var hNormais = 0, noturno40 = 0, he70 = 0, he70_40 = 0, he110 = 0, he150 = 0;
+    var fatorNoturno = reduzida ? (60 / 52.5) : 1;
+
+    for (var m = start; m < end; m++) {
+      if (m >= iniIntervalo && m < fimIntervalo) continue;
+      var noturno = isMinutoNoturno(m);
+      var horaEq = (1 / 60) * (noturno ? fatorNoturno : 1);
+
+      if (isFds) {
+        if (noturno) he150 += horaEq;
+        else he110 += (1 / 60);
+      } else {
+        if (minAcumulados < JORNADA_PADRAO_MIN) {
+          hNormais += (1 / 60);
+          if (noturno) noturno40 += horaEq;
+        } else {
+          if (noturno) he70_40 += horaEq;
+          else he70 += (1 / 60);
+        }
+      }
+      minAcumulados++;
+    }
+
+    return {
+      dataStr: dataStr, entStr: entStr, saiStr: saiStr, intervalo: intervalo,
+      isFds: isFds, hNormais: hNormais, noturno40: noturno40,
+      he70: he70, he70_40: he70_40, he110: he110, he150: he150
+    };
+  }
+
+  function fmtH(dec) {
+    var totalMin = Math.round(dec * 60);
+    var h = Math.floor(totalMin / 60);
+    var m = totalMin % 60;
+    return String(h).padStart(2, '0') + 'h' + String(m).padStart(2, '0') + 'm';
+  }
+
+  function atualizarPrevia() {
+    var r = calcularDia();
+    if (!r) return;
+    el('previaDia').innerText =
+      'Prévia do Dia — Normais: ' + fmtH(r.hNormais) +
+      ' | Not. 40%: ' + fmtH(r.noturno40) +
+      ' | HE 70%: ' + fmtH(r.he70) +
+      ' | HE 70%+40%: ' + fmtH(r.he70_40) +
+      ' | HE 110%: ' + fmtH(r.he110) +
+      ' | HE 150%: ' + fmtH(r.he150);
+  }
+
+  function salvarPonto() {
+    var calc = calcularDia();
+    if (!calc) { alert('Preencha os dados do dia corretamente.'); return; }
+    var regs = getRegs();
+    var idx = -1;
+    for (var i = 0; i < regs.length; i++) {
+      if (regs[i].dataStr === calc.dataStr) { idx = i; break; }
+    }
+    if (idx >= 0) {
+      if (!confirm('Já existe lançamento nesta data. Deseja substituir?')) return;
+      regs[idx] = calc;
+    } else {
+      regs.push(calc);
+    }
+    regs.sort(function(a, b) { return a.dataStr.localeCompare(b.dataStr); });
+    setRegs(regs);
+    atualizarTudo();
+    alert('Dia salvo com sucesso!');
+  }
+
+  function excluirRegistro(dataStr) {
+    if (!confirm('Deseja excluir este dia?')) return;
+    setRegs(getRegs().filter(function(r) { return r.dataStr !== dataStr; }));
+    atualizarTudo();
+  }
+
+  function getRegsMes() {
+    var pref = el('filtroAno').value + '-' + el('filtroMes').value;
+    return getRegs().filter(function(r) { return r.dataStr.indexOf(pref) === 0; });
+  }
+
+  function contarDiasUteisEDSR(ano, mes) {
+    var diasNoMes = new Date(ano, mes, 0).getDate();
+    var uteis = 0, dsr = 0;
+    for (var d = 1; d <= diasNoMes; d++) {
+      var dow = new Date(ano, mes - 1, d).getDay();
+      if (dow === 0) dsr++;
+      else if (dow !== 6) uteis++;
+    }
+    return { uteis: uteis || 22, dsr: dsr || 4 };
+  }
+
+  function calcularINSS2026(bruto) {
+    if (bruto <= 0) return 0;
+    var base = Math.min(bruto, 8475.55);
+    if (base <= 1621.00) return base * 0.075;
+    if (base <= 2902.84) return (1621.00 * 0.075) + ((base - 1621.00) * 0.09);
+    if (base <= 4354.27) return (1621.00 * 0.075) + ((2902.84 - 1621.00) * 0.09) + ((base - 2902.84) * 0.12);
+    return (1621.00 * 0.075) + ((2902.84 - 1621.00) * 0.09) + ((4354.27 - 2902.84) * 0.12) + ((base - 4354.27) * 0.14);
+  }
+
+  function calcularIRRF2026(bruto, inss, dep) {
+    if (bruto <= 5000.00) return 0;
+    var base = Math.max(0, bruto - Math.max(inss + (dep * 189.59), 607.20));
+    var imp = 0;
+    if (base <= 2428.80) imp = 0;
+    else if (base <= 2826.65) imp = (base * 0.075) - 182.16;
+    else if (base <= 3751.05) imp = (base * 0.15) - 394.16;
+    else if (base <= 4664.68) imp = (base * 0.225) - 675.49;
+    else imp = (base * 0.275) - 908.73;
+    imp = Math.max(0, imp);
+    if (bruto <= 7350.00) {
+      return Math.max(0, imp - Math.max(0, 978.62 - (0.133145 * bruto)));
+    }
+    return imp;
+  }
+
+  function moeda(v) { return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+
+  function renderLista() {
+    var lista = getRegsMes();
+    el('qtdRegistros').innerText = lista.length;
+    var box = el('listaRegistros');
+    box.innerHTML = '';
+    if (lista.length === 0) {
+      box.innerText = 'Nenhum dia lançado neste mês ainda.';
+      return;
+    }
+    var nomes = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    for (var i = 0; i < lista.length; i++) {
+      var r = lista[i];
+      var p = r.dataStr.split('-');
+      var dow = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay();
+      var item = document.createElement('div');
+      item.className = 'record-item';
+
+      var topo = document.createElement('div');
+      topo.className = 'record-header';
+
+      var tit = document.createElement('span');
+      tit.innerText = p[2] + '/' + p[1] + ' (' + nomes[dow] + ') - ' + (r.isFds ? 'Sáb/Dom/Fer' : 'Dia Útil');
+      tit.style.fontWeight = '700';
+
+      var btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'btn btn-danger';
+      btnDel.innerText = 'Excluir';
+      btnDel.setAttribute('data-del', r.dataStr);
+      btnDel.onclick = function() { excluirRegistro(this.getAttribute('data-del')); };
+
+      topo.appendChild(tit);
+      topo.appendChild(btnDel);
+
+      var det = document.createElement('div');
+      det.className = 'record-details';
+      var linhas = ['Turno: ' + (r.entStr === 'Manual' ? 'Direto' : r.entStr + ' às ' + r.saiStr) + ' | Normais: ' + fmtH(r.hNormais)];
+      if (r.noturno40 > 0) linhas.push('Adic. Noturno 40%: ' + fmtH(r.noturno40));
+      if (r.he70 > 0) linhas.push('HE 70%: ' + fmtH(r.he70));
+      if (r.he70_40 > 0) linhas.push('HE 70% + 40% Not.: ' + fmtH(r.he70_40));
+      if (r.he110 > 0) linhas.push('HE 110%: ' + fmtH(r.he110));
+      if (r.he150 > 0) linhas.push('HE 150%: ' + fmtH(r.he150));
+      det.innerText = linhas.join('\n');
+
+      item.appendChild(topo);
+      item.appendChild(det);
+      box.appendChild(item);
+    }
+  }
+
+  function calcularTotais() {
+    var lista = getRegsMes();
+    var salarioBase = parseFloat(el('salarioBase').value) || 0;
+    var dependentes = parseInt(el('dependentes').value, 10) || 0;
+    var descVtVr = parseFloat(el('descVtVr').value) || 0;
+    var descOutros = parseFloat(el('descOutros').value) || 0;
+    var valorHora = salarioBase / 210;
+
+    var totNorm = 0, totNot40 = 0, tot70 = 0, tot70_40 = 0, tot110 = 0, tot150 = 0;
+    for (var i = 0; i < lista.length; i++) {
+      var r = lista[i];
+      totNorm += r.hNormais; totNot40 += r.noturno40; tot70 += r.he70;
+      tot70_40 += r.he70_40; tot110 += r.he110; tot150 += r.he150;
+    }
+
+    var valNot40 = totNot40 * valorHora * 0.40;
+    var val70 = tot70 * valorHora * 1.70;
+    var val70_40 = tot70_40 * valorHora * 2.38;
+    var val110 = tot110 * valorHora * 2.10;
+    var val150 = tot150 * valorHora * 2.50;
+
+    var somaExtras = valNot40 + val70 + val70_40 + val110 + val150;
+    var dsrInfo = contarDiasUteisEDSR(parseInt(el('filtroAno').value, 10), parseInt(el('filtroMes').value, 10));
+    var reflexoDsr = (somaExtras / dsrInfo.uteis) * dsrInfo.dsr;
+
+    var bruto = salarioBase + somaExtras + reflexoDsr;
+    var inss = calcularINSS2026(bruto);
+    var irrf = calcularIRRF2026(bruto, inss, dependentes);
+    var liquido = Math.max(0, bruto - inss - irrf - descVtVr - descOutros);
+
+    return {
+      dias: lista.length, salarioBase: salarioBase, valorHora: valorHora, totNorm: totNorm,
+      totNot40: totNot40, tot70: tot70, tot70_40: tot70_40, tot110: tot110, tot150: tot150,
+      valNot40: valNot40, val70: val70, val70_40: val70_40, val110: val110, val150: val150,
+      reflexoDsr: reflexoDsr, bruto: bruto, inss: inss, irrf: irrf,
+      descVtVr: descVtVr, descOutros: descOutros, liquido: liquido
+    };
+  }
+
+  function addRow(parent, label, valor, cls) {
+    var row = document.createElement('div');
+    row.className = 'summary-row';
+    var s1 = document.createElement('span');
+    s1.innerText = label;
+    var s2 = document.createElement('span');
+    s2.innerText = valor;
+    if (cls) s2.className = cls;
+    row.appendChild(s1);
+    row.appendChild(s2);
+    parent.appendChild(row);
+  }
+
+  function renderResumo() {
+    var t = calcularTotais();
+    var box = el('holeriteDetalhes');
+    box.innerHTML = '';
+
+    if (t.salarioBase === 0) {
+      var aviso = document.createElement('p');
+      aviso.style.color = '#fbbf24';
+      aviso.style.fontWeight = '700';
+      aviso.innerText = '⚠️ Preencha seu Salário Base na aba 3 (Salário & Descontos) para ver os valores em R$.';
+      box.appendChild(aviso);
+    }
+
+    addRow(box, 'Dias Lançados / Horas Normais', t.dias + ' dias (' + fmtH(t.totNorm) + ')');
+    addRow(box, 'Salário Base (inclui DSR Sáb/Dom)', moeda(t.salarioBase), 'val-plus');
+    addRow(box, 'Valor da Hora Normal (÷ 210h)', moeda(t.valorHora));
+    addRow(box, 'Adic. Noturno 40% (' + fmtH(t.totNot40) + ')', '+ ' + moeda(t.valNot40), 'val-plus');
+    addRow(box, 'HE 70% Semana (' + fmtH(t.tot70) + ')', '+ ' + moeda(t.val70), 'val-plus');
+    addRow(box, 'HE 70% + 40% Not. (' + fmtH(t.tot70_40) + ')', '+ ' + moeda(t.val70_40), 'val-plus');
+    addRow(box, 'HE 110% Sáb/Dom/Fer (' + fmtH(t.tot110) + ')', '+ ' + moeda(t.val110), 'val-plus');
+    addRow(box, 'HE 150% Noturno (' + fmtH(t.tot150) + ')', '+ ' + moeda(t.val150), 'val-plus');
+    addRow(box, 'Reflexo DSR s/ Extras & Noturno', '+ ' + moeda(t.reflexoDsr), 'val-plus');
+    addRow(box, 'Salário Bruto Total', moeda(t.bruto));
+    addRow(box, 'Desconto INSS (Tabela 2026)', '- ' + moeda(t.inss), 'val-minus');
+    addRow(box, 'Desconto IRRF (Tabela 2026)', '- ' + moeda(t.irrf), 'val-minus');
+    addRow(box, 'Vale Transporte / Refeição', '- ' + moeda(t.descVtVr), 'val-minus');
+    addRow(box, 'Outros Descontos', '- ' + moeda(t.descOutros), 'val-minus');
+
+    var net = document.createElement('div');
+    net.className = 'net-total';
+    var n1 = document.createElement('span');
+    n1.innerText = 'Salário Líquido a Receber';
+    var n2 = document.createElement('strong');
+    n2.innerText = moeda(t.liquido);
+    net.appendChild(n1);
+    net.appendChild(n2);
+    box.appendChild(net);
+  }
+
+  function atualizarTudo() { renderLista(); renderResumo(); }
+
+  function exportarCSV() {
+    var lista = getRegsMes();
+    if (lista.length === 0) { alert('Não há dias lançados neste mês.'); return; }
+    var csv = 'Data;Tipo;Normais(h);Adic_Not_40(h);HE_70(h);HE_70_40(h);HE_110(h);HE_150(h)\n';
+    for (var i = 0; i < lista.length; i++) {
+      var r = lista[i];
+      csv += r.dataStr + ';' + (r.isFds ? 'Sab/Dom/Fer' : 'Util') + ';' +
+        r.hNormais.toFixed(2) + ';' + r.noturno40.toFixed(2) + ';' + r.he70.toFixed(2) + ';' +
+        r.he70_40.toFixed(2) + ';' + r.he110.toFixed(2) + ';' + r.he150.toFixed(2) + '\n';
+    }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'ponto_5x2_' + el('filtroAno').value + '_' + el('filtroMes').value + '.csv';
+    a.click();
+  }
+
+  function copiarWhats() {
+    var t = calcularTotais();
+    var txt = '*Ponto 5x2 (' + el('filtroMes').value + '/' + el('filtroAno').value + ')*\n' +
+      '• Dias: ' + t.dias + ' | Normais: ' + fmtH(t.totNorm) + '\n' +
+      '• Adic. Not. 40%: ' + fmtH(t.totNot40) + ' (' + moeda(t.valNot40) + ')\n' +
+      '• HE 70%: ' + fmtH(t.tot70) + ' (' + moeda(t.val70) + ')\n' +
+      '• HE 70%+40%: ' + fmtH(t.tot70_40) + ' (' + moeda(t.val70_40) + ')\n' +
+      '• HE 110%: ' + fmtH(t.tot110) + ' (' + moeda(t.val110) + ')\n' +
+      '• HE 150%: ' + fmtH(t.tot150) + ' (' + moeda(t.val150) + ')\n' +
+      '• Reflexo DSR: ' + moeda(t.reflexoDsr) + '\n' +
+      '• Bruto: ' + moeda(t.bruto) + '\n' +
+      '• INSS: -' + moeda(t.inss) + ' | IRRF: -' + moeda(t.irrf) + '\n' +
+      '*Líquido Estimado: ' + moeda(t.liquido) + '*';
+    navigator.clipboard.writeText(txt).then(function() { alert('Resumo copiado para colar no WhatsApp!'); });
+  }
+
+  el('btn-tab-lancar').onclick = function() { abrirAba('lancar'); };
+  el('btn-tab-resumo').onclick = function() { abrirAba('resumo'); };
+  el('btn-tab-config').onclick = function() { abrirAba('config'); };
+  el('modo-relogio').onclick = function() { setModo('relogio'); };
+  el('modo-direto').onclick = function() { setModo('direto'); };
+  el('filtroMes').onchange = atualizarTudo;
+  el('filtroAno').onchange = atualizarTudo;
+  el('dataPonto').onchange = aoMudarData;
+  el('tipoDia').onchange = atualizarPrevia;
+  el('horaEntrada').onchange = atualizarPrevia;
+  el('horaSaida').onchange = atualizarPrevia;
+  el('intervaloMin').onchange = atualizarPrevia;
+  el('horaReduzida').onchange = atualizarPrevia;
+  el('dirNormais').oninput = atualizarPrevia;
+  el('chk70').onchange = function() { toggleCard('chk70', 'val70', 'card-70'); };
+  el('chk70_40').onchange = function() { toggleCard('chk70_40', 'val70_40', 'card-70-40'); };
+  el('chk110').onchange = function() { toggleCard('chk110', 'val110', 'card-110'); };
+  el('chk150').onchange = function() { toggleCard('chk150', 'val150', 'card-150'); };
+  el('chkNot40').onchange = function() { toggleCard('chkNot40', 'valNot40', 'card-not40'); };
+  el('val70').oninput = atualizarPrevia;
+  el('val70_40').oninput = atualizarPrevia;
+  el('val110').oninput = atualizarPrevia;
+  el('val150').oninput = atualizarPrevia;
+  el('valNot40').oninput = atualizarPrevia;
+  el('btnSalvarPonto').onclick = salvarPonto;
+  el('btnCopiarWhats').onclick = copiarWhats;
+  el('btnExportarCSV').onclick = exportarCSV;
+  el('salarioBase').oninput = salvarConfig;
+  el('dependentes').oninput = salvarConfig;
+  el('descVtVr').oninput = salvarConfig;
+  el('descOutros').oninput = salvarConfig;
+  el('btnSalvarConfig').onclick = function() { salvarConfig(); abrirAba('resumo'); };
+
+  var hoje = new Date();
+  var yyyy = hoje.getFullYear();
+  var mm = String(hoje.getMonth() + 1).padStart(2, '0');
+  var dd = String(hoje.getDate()).padStart(2, '0');
+  el('dataPonto').value = yyyy + '-' + mm + '-' + dd;
+  el('filtroMes').value = mm;
+  if (document.querySelector('#filtroAno option[value="' + yyyy + '"]')) {
+    el('filtroAno').value = yyyy;
+  }
+  carregarConfig();
+  aoMudarData();
+  atualizarTudo();
+})();
+</script>
+</body>
+</html>
+
